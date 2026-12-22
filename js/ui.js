@@ -1,7 +1,8 @@
 /** Komponen yang dipakai di banyak halaman. */
 import { html, useState, useEffect, useLayoutEffect, useRef } from './pustaka/ui.js';
 import { st, tutupDialog, tutupToast, kembali } from './inti.js';
-import { fmt, angka, des, MINUS, ringkas, rp, selisihHari } from './format.js';
+import { satuanRingkas, fmt, angka, des, MINUS, ringkas, rp, selisihHari } from './format.js';
+import { tr } from './bahasa.js';
 
 export const IKON = {
   makan: 'M7 3v6.5a2.5 2.500 0 0 0 5 0V3M9.500 3v18M17.500 21V3c-2.200 1.200-3.200 4-3.200 7.500h3.200', bus: 'M5 5.500h14v11.500H5zM5 11.500h14M7.500 17v3M16.500 17v3M8 14.300h.01M16 14.300h.01', tas: 'M6 8h12l1 12.500H5zM9 10.500V7a3 3 0 0 1 6 0v3.500',
@@ -58,7 +59,7 @@ export function Dompet({ kartu, label, buka, angkat, loncat, keluar, pilih, koso
 }
 
 /* ---------- Isian ---------- */
-export const Pilih = ({ label, daftar, nilai, ubah }) => html`<div class="pilih" role="group" aria-label=${label}>${daftar.map(d => { const [v, t] = Array.isArray(d) ? d : [d, d]; return html`<button type="button" key=${v} aria-pressed=${String(v === nilai)} onClick=${() => ubah(v)}>${t}</button>`; })}</div>`;
+export const Pilih = ({ label, daftar, nilai, ubah }) => html`<div class=${daftar.length > 5 ? 'pilih banyak' : 'pilih'} role="group" aria-label=${label}>${daftar.map(d => { const [v, t] = Array.isArray(d) ? d : [d, d]; return html`<button type="button" key=${v} aria-pressed=${String(v === nilai)} onClick=${() => ubah(v)}>${t}</button>`; })}</div>`;
 export const Isian = ({ label, children, ...at }) => html`<label class="isian" ...${at}><span>${label}</span>${children}</label>`;
 /** Isian rupiah dengan titik ribuan. minus: nilainya boleh negatif, misalnya utang kartu kredit. */
 export function InputUang({ nilai, ubah, minus, ...at }) {
@@ -78,7 +79,7 @@ export function Kerja({ aksi, saat, class: kelas = 'utama', children, ...at }) {
 }
 
 /* ---------- Kerangka halaman ---------- */
-export const Atas = ({ judul, balik, children }) => html`<header class="atas">${balik && html`<button class="ikon kembali" aria-label="Kembali" onClick=${() => kembali(balik)}><${Ikon} n="kiri" t=${2} /></button>`}<h1>${judul}</h1>${children}</header>`;
+export const Atas = ({ judul, balik, children }) => html`<header class="atas">${balik && html`<button class="ikon kembali" aria-label=${tr('Kembali')} onClick=${() => kembali(balik)}><${Ikon} n="kiri" t=${2} /></button>`}<h1>${judul}</h1>${children}</header>`;
 
 let pemicu = null; // tombol yang membuka dialog, supaya fokusnya kembali ke sana setelah ditutup
 export function WadahDialog() {
@@ -94,7 +95,7 @@ export function WadahDialog() {
   if (!d) return null;
   return html`<dialog class="dlg" tabindex="-1" ref=${ref} aria-labelledby="dlg-judul" onCancel=${e => { e.preventDefault(); tutupDialog(); }} onClick=${e => { if (e.target === ref.current) tutupDialog(); }}><${d.Isi} key=${d.kunci} ...${d.props} /></dialog>`;
 }
-export const Dialog = ({ judul, children }) => html`<div class="dlg-isi"><header><h2 id="dlg-judul">${judul}</h2><button type="button" class="ikon" aria-label="Tutup" onClick=${() => tutupDialog()}><${Ikon} n="tutup" t=${2} /></button></header>${children}</div>`;
+export const Dialog = ({ judul, children }) => html`<div class="dlg-isi"><header><h2 id="dlg-judul">${judul}</h2><button type="button" class="ikon" aria-label=${tr('Tutup')} onClick=${() => tutupDialog()}><${Ikon} n="tutup" t=${2} /></button></header>${children}</div>`;
 export const Toast = () => html`<div aria-live="polite">${st.toast && html`<div class="toast"><span>${st.toast.teks}</span>${st.toast.aksi && html`<button type="button" onClick=${() => { const f = st.toast.aksi.fn; tutupToast(); f(); }}>${st.toast.aksi.label}</button>`}</div>`}</div>`;
 export const Potong = ({ isi }) => isi.map(p => typeof p === 'string' ? p : html`<b>${p.b}</b>`);
 
@@ -124,7 +125,7 @@ export function Kolom({ label, seri, tinggi = 190, format = ringkas, lengkap = r
 }
 /** Angka sumbu yang bulat, dengan desimal secukupnya supaya tiap garis bantu punya tulisan berbeda. */
 function sumbuBulat(lo, hi) {
-  const kasar = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(kasar)), langkah = [1, 2, 2.5, 5, 10].find(m => m * p >= kasar) * p, satuan = [[1e12, ' T'], [1e9, ' M'], [1e6, ' jt'], [1e3, ' rb']].find(s => Math.max(Math.abs(lo), Math.abs(hi)) >= s[0]) || [1, ''];
+  const kasar = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(kasar)), langkah = [1, 2, 2.5, 5, 10].find(m => m * p >= kasar) * p, satuan = satuanRingkas().find(s => Math.max(Math.abs(lo), Math.abs(hi)) >= s[0]) || [1, ''];
   const n = [], koma = Math.min(3, Math.max(0, Math.ceil(-Math.log10(langkah / satuan[0]) - 1e-9 + (langkah / p === 2.5 ? 1 : 0)))); // 2,5 butuh satu angka lagi di belakang koma
   for (let v = Math.ceil(lo / langkah) * langkah; v <= hi; v += langkah) n.push({ v, teks: des(v / satuan[0], koma) + satuan[1] });
   return n;

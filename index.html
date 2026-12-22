@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="id" data-tema="terang">
+<html lang="en" data-tema="terang">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Dompet Harian</title>
-<meta name="description" content="Catat uang masuk dan keluar, lihat saldo tiap rekening, dan ikuti investasimu. Jalan tanpa internet.">
+<meta name="description" content="Add what comes in and goes out, see the balance of every account, and follow your investments. Works offline.">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
@@ -21,6 +21,8 @@
 <script src="js/tema.js"></script>
 <link rel="stylesheet" href="gaya.css">
 <!-- muat -->
+<link rel="modulepreload" href="js/bahasa-en.js">
+<link rel="modulepreload" href="js/bahasa.js">
 <link rel="modulepreload" href="js/data.js">
 <link rel="modulepreload" href="js/format.js">
 <link rel="modulepreload" href="js/hitung.js">
@@ -48,6 +50,6 @@
 </head>
 <body>
 <div id="aplikasi"></div>
-<noscript><p style="padding:24px">Dompet Harian membutuhkan JavaScript. Aktifkan dulu di pengaturan browsermu.</p></noscript>
+<noscript><p style="padding:24px">Dompet Harian needs JavaScript. Turn it on in your browser settings.</p></noscript>
 </body>
 </html>

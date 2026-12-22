@@ -2,8 +2,9 @@
 import * as D from './data.js';
 import { st, ubah, toast } from './inti.js';
 import { panggil } from './sinkron.js';
-import { as, hariIni, tglPendek } from './format.js';
+import { as, hariIni, tglPendek, jamTeks } from './format.js';
 import { asetKode, laju as hitungLaju } from './hitung.js';
+import { tr } from './bahasa.js';
 
 let nomor = 0;
 /** Hanya kode saham yang dikirim. Emas dan obligasi tidak perlu dicari harganya satu per satu. */
@@ -15,7 +16,7 @@ async function terima(r) { r.ke = ++nomor + Date.now(); ubah({ pasar: r }); awai
 export async function catatHariIni() { const p = D.porto(st.pasar, hariIni()); if (p.posisi.length && !p.posisi.some(x => x.tanpaHarga) && umurHarga() < 24 * 60) await D.catatNilai(hariIni(), p); }
 let jalan = null;
 export function muatPasar(segar = true, sunyi) {
-  if (st.contoh) { if (!sunyi) toast('Harga di data contoh tidak diperbarui.'); return Promise.resolve(); }
+  if (st.contoh) { if (!sunyi) toast(tr('Harga di data contoh tidak diperbarui.')); return Promise.resolve(); }
   if (!st.sinkron.sambung || jalan) return jalan || Promise.resolve();
   ubah({ muatPasar: true });
   jalan = (async () => {
@@ -50,11 +51,11 @@ export function infoSaham(kode) {
 export const kurs = () => ((st.pasar.pasar || []).find(p => p.kode === 'USDIDR') || {}).harga || null;
 export const laju = x => hitungLaju(x, ((as(x.kode) ? st.pasar.radarAs : st.pasar.radar) || {}).porsi);
 /** Mencari harga saham yang belum ada di daftar, misalnya saat membuat rencana. */
-export async function cariSaham(kode) { if (st.contoh) throw new Error('Di data contoh, pakai kode yang sudah ada, misalnya BBCA atau ASII.'); const r = await panggil('saham', { kode }, 60000); st.cariSaham = Object.assign({}, st.cariSaham, { [kode]: r.saham }); ubah({}); return r.saham; }
+export async function cariSaham(kode) { if (st.contoh) throw new Error(tr('Di data contoh, pakai kode yang sudah ada, misalnya BBCA atau ASII.')); const r = await panggil('saham', { kode }, 60000); st.cariSaham = Object.assign({}, st.cariSaham, { [kode]: r.saham }); ubah({}); return r.saham; }
 /** Jam sesi reguler AS dalam waktu perangkat ini, dan dari sesi mana harganya. Perdagangan di luar jam itu tidak ada di Google Finance. */
 export function statusAs() {
   const a = st.pasar.radarAs;
   if (!a || !a.jam) return '';
-  const j = a.jam.map(x => x.replace(':', '.')).join('\u2060\u2013\u2060') + '\u00a0WIB';
-  return a.buka ? 'Sesi reguler AS sedang berjalan, ' + j + '.' : 'Harga saham AS ' + (a.hari ? 'dari sesi reguler ' + tglPendek(a.hari) : 'mengikuti sesi reguler') + '. Jam sesinya ' + j + ', dan perdagangan di luar jam itu tidak ikut di sini.';
+  const j = tr('{jam} WIB', { jam: a.jam.map(jamTeks).join('\u2060\u2013\u2060') });
+  return a.buka ? tr('Sesi reguler AS sedang berjalan, {j}.', { j }) : tr('Harga saham AS {pilih}. Jam sesinya {j}, dan perdagangan di luar jam itu tidak ikut di sini.', { pilih: a.hari ? tr('dari sesi reguler {tglPendek}', { tglPendek: tglPendek(a.hari) }) : tr('mengikuti sesi reguler'), j });
 }

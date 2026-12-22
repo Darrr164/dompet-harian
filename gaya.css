@@ -63,9 +63,10 @@ p .tautan { display: inline; min-height: 0; padding: 12px 0; margin: -12px 0; }
 .lembar { background: var(--lembar); border-radius: 24px 24px 0 0; padding: 16px 20px calc(var(--aman-bawah) + 112px); margin-bottom: calc(-84px - var(--aman-bawah)); flex: 1; }
 /* Latarnya putih. Tiap kotak adalah satu lapis warna muda, bergantian seperti kue lapis. Isian di dalamnya jadi putih. */
 .kotak, .pesan { --lapis: var(--lapis1); --lembar: var(--lapis); --isian: var(--di-lapis); background: var(--lapis); }
-.isi > .kotak:nth-of-type(4n+2) { --lapis: var(--lapis2); } .isi > .kotak:nth-of-type(4n+3) { --lapis: var(--lapis3); } .isi > .kotak:nth-of-type(4n) { --lapis: var(--lapis4); } .pesan { --lapis: var(--lapis2); }
-.dua > .isi + .isi > .kotak { --lapis: var(--lapis4); } .dua > .isi + .isi > .kotak:nth-of-type(4n+2) { --lapis: var(--lapis3); } .dua > .isi + .isi > .kotak:nth-of-type(4n+3) { --lapis: var(--lapis1); } .dua > .isi + .isi > .kotak:nth-of-type(4n) { --lapis: var(--lapis2); }
-.kotak { border-radius: 22px; padding: 18px 20px; } .isi .kotak.polos.polos { --lapis: var(--dasar); --isian: #EAF4FF; padding: 6px 4px; } :root[data-tema=gelap] .isi .kotak.polos.polos { --isian: #283A5F; }
+:where(.isi) > .kotak:nth-of-type(4n+2) { --lapis: var(--lapis2); } :where(.isi) > .kotak:nth-of-type(4n+3) { --lapis: var(--lapis3); } :where(.isi) > .kotak:nth-of-type(4n) { --lapis: var(--lapis4); } .pesan { --lapis: var(--lapis2); }
+/* Kolom kanan di laptop mulai dari warna lain, supaya kotak yang bersebelahan tidak sewarna. */
+:where(.dua > .isi + .isi) > .kotak:nth-of-type(n) { --lapis: var(--lapis4); } :where(.dua > .isi + .isi) > .kotak:nth-of-type(4n+2) { --lapis: var(--lapis3); } :where(.dua > .isi + .isi) > .kotak:nth-of-type(4n+3) { --lapis: var(--lapis1); } :where(.dua > .isi + .isi) > .kotak:nth-of-type(4n) { --lapis: var(--lapis2); }
+.kotak { border-radius: 22px; padding: 18px 20px; } .isi .kotak.polos { --lapis: var(--dasar); --isian: #EAF4FF; padding: 6px 4px; } :root[data-tema=gelap] .isi .kotak.polos { --isian: #283A5F; }
 .kotak h2, .lembar h2 { font: 800 19px/24px var(--judul); }
 .kotak h3, .dlg h3 { font: 800 17px/22px var(--judul); } .kotak h3 { margin-top: 20px; }
 .baris-judul { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -145,6 +146,7 @@ select.kolom { padding: 0 10px; } textarea.kolom { height: auto; min-height: 120
 .pilih { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 1px; border-radius: 23px; background: var(--isian); }
 .pilih button { height: 44px; border-radius: 22px; font-size: 14px; font-weight: 600; text-align: center; color: var(--tinta2); padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pilih button[aria-pressed=true] { background: var(--utama); color: var(--utama-teks); font-weight: 700; }
+.pilih.banyak { grid-auto-columns: auto; } /* banyak pilihan: lebarnya mengikuti tulisan */
 .cip { display: flex; flex-wrap: wrap; gap: 8px; } .cip button, .cip select { min-height: 44px; border-radius: 22px; padding: 0 16px; background: var(--isian); font-size: 14px; font-weight: 600; border: 0; max-width: 100%; }
 .cip button[aria-pressed=true], .cip select.aktif { background: var(--utama); color: var(--utama-teks); }
 .geser-datar { position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; } .geser-datar::-webkit-scrollbar { display: none; }
@@ -247,6 +249,6 @@ details summary { min-height: 44px; display: flex; align-items: center; font-wei
   .dlg { margin: auto; max-width: 480px; border-radius: 24px; max-height: calc(100dvh - 60px); }
   .toast { bottom: 28px; }
   .cepat { display: flex; flex-direction: column; gap: 12px; } .cepat-baris { display: flex; gap: 12px; } .cepat-baris .utama { min-width: 116px; }
-  .cepat-isi { display: grid; grid-template-columns: minmax(92px, .8fr) minmax(88px, .9fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(218px, 1.8fr); gap: 12px; } .cepat .kolom { height: 44px; font-size: 15px; } .cepat .isian { font-size: 13px; }
+  .cepat-isi { display: grid; grid-template-columns: minmax(110px, .8fr) minmax(88px, .8fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(234px, 1.4fr); gap: 12px; } .cepat .kolom { height: 44px; font-size: 15px; } .cepat .isian { font-size: 13px; }
 }
-@media (min-width: 960px) and (max-width: 1100px) { .cepat-isi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 960px) and (max-width: 1260px) { .cepat-isi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

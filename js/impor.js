@@ -2,6 +2,7 @@
 import * as D from './data.js';
 import { angka, pecahan } from './format.js';
 import { ASET } from './hitung.js';
+import { tr } from './bahasa.js';
 
 /** Memisahkan tabel yang ditempel. Google Sheets memakai tab, CSV memakai koma atau titik koma dengan tanda kutip. */
 export function bacaTabel(teks) {
@@ -33,21 +34,24 @@ export function bacaWaktu(s, tanpaJam) {
 const sidik = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const nominal = s => (/^\s*[-\u2212(]|Rp\s*[-\u2212]/.test(s) ? -1 : 1) * Math.round(angka(String(s).replace(/,\d{1,2}$/, '')));
 
+/* Judul kolom dan jenis dalam bahasa Inggris, dari CSV yang diunduh saat tampilannya berbahasa Inggris. */
+const JUDUL = { date: 'tanggal', time: 'jam', type: 'jenis', category: 'kategori', amount: 'nominal', note: 'catatan', account: 'rekening', 'to account': 'ke rekening' }, JENIS = { pengeluaran: 'k', expense: 'k', pemasukan: 'm', income: 'm', transfer: 't' };
+
 /** Menyusun rencana impor tanpa menyimpannya, supaya bisa dilihat dulu. */
 export function rencanakanImpor(teks) {
   const t = bacaTabel(teks);
-  if (!t.length) throw new Error('Tempel isi tabnya dulu.');
-  const kepala = t[0].map(x => x.toLowerCase()), ke = n => kepala.indexOf(n), jenis = ke('saldo awal') >= 0 ? 'rek' : ke('aksi') >= 0 && ke('aset') >= 0 ? 'inv' : ke('nominal') >= 0 && ke('jenis') >= 0 ? 'tx' : null;
+  if (!t.length) throw new Error(tr('Tempel isi tabnya dulu.'));
+  const kepala = t[0].map(x => JUDUL[x.toLowerCase()] || x.toLowerCase()), ke = n => kepala.indexOf(n), jenis = ke('saldo awal') >= 0 ? 'rek' : ke('aksi') >= 0 && ke('aset') >= 0 ? 'inv' : ke('nominal') >= 0 && ke('jenis') >= 0 ? 'tx' : null;
   let isi = t.slice(1), kolom = ke;
   if (!jenis) {
     const URUT = ['waktu', 'jenis', 'kategori', 'nominal', 'catatan', 'rekening', 'ke rekening', 'id']; // tab Transaksi yang ditempel tanpa judulnya
-    if (!bacaWaktu(t[0][0]) || !/^(pengeluaran|pemasukan|transfer)$/i.test(t[0][1] || '')) throw new Error('Kolomnya tidak dikenali. Salin seluruh tab Transaksi, Rekening, atau Investasi, termasuk baris judulnya.');
+    if (!bacaWaktu(t[0][0]) || !JENIS[(t[0][1] || '').toLowerCase()]) throw new Error(tr('Kolomnya tidak dikenali. Salin seluruh tab Transaksi, Rekening, atau Investasi, termasuk baris judulnya.'));
     isi = t; kolom = n => URUT.indexOf(n);
   }
   const rek = D.daftarRek().slice(), kat = D.daftarKat().slice(), baru = [], hitung = {}, hasil = { jenis: jenis || 'tx', n: 0, lewati: 0, rekBaru: [], katBaru: [], catatan: baru }, sel = (r, n) => { const i = kolom(n); return i < 0 ? '' : r[i] || ''; };
   const unik = kunci => { hitung[kunci] = (hitung[kunci] || 0) + 1; return 'imp-' + sidik(kunci + '|' + hitung[kunci]); };
   const cariRek = nama => { const n = nama.replace(/\s+/g, ' ').trim(); if (!n || n === '-') return ''; let r = rek.find(q => q.nama.toLowerCase() === n.toLowerCase()); if (!r) { const w = Object.keys(D.WARNA_REK); r = { id: 'rek-' + sidik('rek|' + n.toLowerCase()), s: 'rek', nama: n.slice(0, 30), jenis: D.tebakJenisRek(n), w: w[rek.length % w.length], awal: 0, per: '', o: rek.length + 1 }; rek.push(r); baru.push(r); hasil.rekBaru.push(r.nama); } return r.id; };
-  const cariKat = (j, nama) => { const n = nama.trim() || 'Lainnya'; let k = kat.find(q => q.j === j && q.nama.toLowerCase() === n.toLowerCase()); if (!k) { k = { id: j + '-' + sidik('kat|' + n.toLowerCase()), s: 'kat', j, nama: n.slice(0, 40), ik: 'titik', a: 0, o: 50 + kat.length }; kat.push(k); baru.push(k); hasil.katBaru.push(k.nama); } return k.id; };
+  const cariKat = (j, nama) => { const n = nama.trim() || 'Lainnya'; let k = kat.find(q => q.j === j && D.samaKat(q, n)); if (!k) { k = { id: j + '-' + sidik('kat|' + n.toLowerCase()), s: 'kat', j, nama: n.slice(0, 40), ik: 'titik', a: 0, o: 50 + kat.length }; kat.push(k); baru.push(k); hasil.katBaru.push(k.nama); } return k.id; };
   for (const r of isi) {
     if (hasil.jenis === 'rek') {
       const nama = sel(r, 'nama'), per = bacaWaktu(sel(r, 'per tanggal'));
@@ -61,7 +65,7 @@ export function rencanakanImpor(teks) {
       if (us) x.kurs = kurs; if (kupon > 0) x.kupon = kupon; if (tempo) x.tempo = tempo;
       baru.push(x);
     } else {
-      const j = { pengeluaran: 'k', pemasukan: 'm', transfer: 't' }[sel(r, 'jenis').toLowerCase()], w = kolom('tanggal') >= 0 ? bacaWaktu(sel(r, 'tanggal') + ' ' + sel(r, 'jam')) : bacaWaktu(sel(r, 'waktu')), n = Math.abs(nominal(sel(r, 'nominal')));
+      const j = JENIS[sel(r, 'jenis').toLowerCase()], w = kolom('tanggal') >= 0 ? bacaWaktu(sel(r, 'tanggal') + ' ' + sel(r, 'jam')) : bacaWaktu(sel(r, 'waktu')), n = Math.abs(nominal(sel(r, 'nominal')));
       if (!j || !w || !n) { hasil.lewati++; continue; }
       const x = { id: sel(r, 'id') || unik(['tx', w, j, sel(r, 'kategori'), n, sel(r, 'catatan'), sel(r, 'rekening'), sel(r, 'ke rekening')].join('|')), s: 'tx', j, t: w, n, c: sel(r, 'catatan') }, dari = cariRek(sel(r, 'rekening')), tuju = j === 't' ? cariRek(sel(r, 'ke rekening')) : '';
       if (dari) x.r = dari; if (tuju) x.ke = tuju; if (j !== 't') x.k = cariKat(j, sel(r, 'kategori'));
@@ -69,7 +73,7 @@ export function rencanakanImpor(teks) {
     }
     hasil.n++;
   }
-  if (!hasil.n) throw new Error('Tidak ada baris yang bisa dibaca.');
+  if (!hasil.n) throw new Error(tr('Tidak ada baris yang bisa dibaca.'));
   return hasil;
 }
 export const simpanImpor = h => D.tulis(h.catatan);

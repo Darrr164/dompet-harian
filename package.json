@@ -1,12 +1,10 @@
 {
-  "name": "pwa",
-  "version": "1.0.0",
-  "description": "",
+  "name": "dompet-harian",
+  "version": "1.1.0",
+  "description": "Daily money and investment tracker that works offline, in English and Indonesian.",
   "type": "module",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+    "test": "node tes/tebak.mjs && node tes/hitung.mjs && node tes/sinkron.mjs && node tes/impor.mjs && node tes/bahasa.mjs"
+  }
 }

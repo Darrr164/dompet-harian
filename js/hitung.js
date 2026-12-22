@@ -1,7 +1,8 @@
 /** Semua hitungan keuangan dan investasi. Fungsinya murni: menerima catatan, mengembalikan angka. */
 import { geserBulan, geserHari, jmlHari, nmBulanSaja, nmPendek, nmTgl, tglPendek, nmBulan, as, fmt, rp, rpTanda, pct, ringkas, des, polos, perLembar } from './format.js';
+import { tr, nanti } from './bahasa.js';
 
-export const JENIS = { k: 'Pengeluaran', m: 'Pemasukan', t: 'Transfer' };
+export const JENIS = { k: nanti('Pengeluaran'), m: nanti('Pemasukan'), t: nanti('Transfer') };
 export const ASET = ['Saham', 'Saham AS', 'Emas', 'Obligasi'];
 export const jenisSaham = a => a === 'Saham' || a === 'Saham AS';
 export const asetKode = k => as(k) ? 'Saham AS' : 'Saham';
@@ -51,23 +52,23 @@ export function banding(tx, b, kini) {
   };
 }
 /** Kalimat "yang menonjol" untuk satu bulan. Setiap kalimat adalah potongan teks; { b } berarti ditebalkan. */
-export function temuan(v, kategori, rekap) {
-  const s = [], nama = k => (kategori.find(c => c.id === k) || {}).nama || 'Lainnya', sisaHari = jmlHari(v.b) - v.hari, keluar = v.tx.filter(x => x.j === 'k');
-  kategori.filter(k => k.j === 'k' && k.a).map(k => ({ k: k.nama, a: k.a, p: v.ini.kat[k.id] || 0 })).filter(k => k.p >= .8 * k.a).sort((a, b) => b.p / b.a - a.p / a.a).slice(0, 2)
-    .forEach(k => s.push([{ b: k.k }, k.p > k.a ? ' melewati anggaran sebesar ' + rp(k.p - k.a) + '.' : ' sudah ' + pct(k.p / k.a, 0) + ' dari anggaran, sisa ' + rp(k.a - k.p) + (v.berjalan && sisaHari ? ' untuk ' + sisaHari + ' hari.' : '.')]));
+export function temuan(v, kategori, rekap, nmKat = k => k.nama) {
+  const s = [], nama = k => { const c = kategori.find(c => c.id === k); return c ? nmKat(c) : tr('Tanpa kategori'); }, sisaHari = jmlHari(v.b) - v.hari, keluar = v.tx.filter(x => x.j === 'k');
+  kategori.filter(k => k.j === 'k' && k.a).map(k => ({ k: nmKat(k), a: k.a, p: v.ini.kat[k.id] || 0 })).filter(k => k.p >= .8 * k.a).sort((a, b) => b.p / b.a - a.p / a.a).slice(0, 2)
+    .forEach(k => s.push([{ b: k.k }, k.p > k.a ? ' ' + tr('melewati anggaran sebesar {rp}.', { rp: rp(k.p - k.a) }) : ' ' + tr('sudah {pct} dari anggaran, sisa {rp}{pilih}', { pct: pct(k.p / k.a, 0), rp: rp(k.a - k.p), pilih: v.berjalan && sisaHari ? ' ' + tr('untuk {sisaHari} hari.', { sisaHari }) : '.' })]));
   if (v.dulu.keluar && mulaiCatat(rekap, v.lalu) === 1) {
     const naik = Object.keys(v.ini.kat).map(k => [k, v.ini.kat[k] - (v.dulu.kat[k] || 0)]).sort((a, b) => b[1] - a[1])[0];
-    if (naik && naik[1] >= 25000) s.push(['Kenaikan terbesar ada di ', { b: nama(naik[0]) }, ': ' + rpTanda(naik[1]) + ' dibanding ' + v.labelLalu + '.']);
+    if (naik && naik[1] >= 25000) s.push([tr('Kenaikan terbesar ada di') + ' ', { b: nama(naik[0]) }, tr(': {rpTanda} dibanding {labelLalu}.', { rpTanda: rpTanda(naik[1]), labelLalu: v.labelLalu })]);
   }
   // Perkiraan memakai pola sisa bulan lalu, jadi biaya sekali sebulan seperti kos tidak terhitung berulang.
   const sisaLalu = v.penuh.keluar - v.dulu.keluar, hariCatat = v.hari - mulaiCatat(rekap, v.b) + 1;
-  if (v.berjalan && v.ini.keluar && sisaLalu > 0 && mulaiCatat(rekap, v.lalu) <= v.hari + 1) s.push(['Kalau sisa bulan ini seperti ' + nmBulanSaja(v.lalu) + ', total ' + nmBulanSaja(v.b) + ' sekitar ', { b: 'Rp' + ringkas(v.ini.keluar + sisaLalu) }, '.']);
-  else if (v.berjalan && hariCatat >= 5 && v.ini.keluar) s.push(['Rata-rata pengeluaran ', { b: rp(v.ini.keluar / hariCatat) }, ' per hari.']);
+  if (v.berjalan && v.ini.keluar && sisaLalu > 0 && mulaiCatat(rekap, v.lalu) <= v.hari + 1) s.push([tr('Kalau sisa bulan ini seperti {nmBulanSaja}, total {nmBulanSaja2} sekitar', { nmBulanSaja: nmBulanSaja(v.lalu), nmBulanSaja2: nmBulanSaja(v.b) }) + ' ', { b: 'Rp' + ringkas(v.ini.keluar + sisaLalu) }, '.']);
+  else if (v.berjalan && hariCatat >= 5 && v.ini.keluar) s.push([tr('Rata-rata pengeluaran') + ' ', { b: rp(v.ini.keluar / hariCatat) }, ' ' + tr('per hari.')]);
   if (v.ini.masuk) {
     const sisa = v.ini.masuk - v.ini.keluar;
-    s.push(sisa >= 0 ? [{ b: pct(sisa / v.ini.masuk, 0) }, ' dari pemasukan ' + (v.berjalan ? 'bulan ini' : nmPendek(v.b)) + ' belum terpakai.'] : ['Pengeluaran melebihi pemasukan sebesar ', { b: rp(-sisa) }, '.']);
+    s.push(sisa >= 0 ? [{ b: pct(sisa / v.ini.masuk, 0) }, ' ' + (v.berjalan ? tr('dari pemasukan bulan ini belum terpakai.') : tr('dari pemasukan {bulan} belum terpakai.', { bulan: nmPendek(v.b) }))] : [tr('Pengeluaran melebihi pemasukan sebesar') + ' ', { b: rp(-sisa) }, '.']);
   }
-  if (keluar.length > 2) { const m = keluar.reduce((a, b) => b.n > a.n ? b : a); s.push(['Pengeluaran terbesar: ', { b: (m.c || nama(m.k)) + ' ' + rp(m.n) }, ' pada ' + tglPendek(m.t) + '.']); }
+  if (keluar.length > 2) { const m = keluar.reduce((a, b) => b.n > a.n ? b : a); s.push([tr('Pengeluaran terbesar:') + ' ', { b: (m.c || nama(m.k)) + ' ' + rp(m.n) }, ' ' + tr('pada {tglPendek}.', { tglPendek: tglPendek(m.t) })]); }
   return s.slice(0, 5);
 }
 /** Deret bulan sampai bulan ini. n = 0 berarti sejak catatan pertama. */
@@ -154,38 +155,38 @@ export function hitungRencana(r, atur, kursKini) {
 }
 export function cekRencana(r, atur, kurs) {
   const us = as(r.kode);
-  if (!r.entry || !r.cut) return 'Isi harga entry dan cut loss-nya dulu.';
-  if (r.cut >= r.entry) return 'Cut loss harus di bawah harga entry.';
-  if (!r.target) return 'Isi targetnya dulu.';
-  if (r.target <= r.entry) return 'Target harus di atas harga entry.';
-  if (!r.batas) return 'Isi batas ruginya dulu.';
-  if (us && !(r.kurs || kurs)) return 'Kurs dolar belum tersedia. Perbarui harga dulu.';
+  if (!r.entry || !r.cut) return tr('Isi harga entry dan cut loss-nya dulu.');
+  if (r.cut >= r.entry) return tr('Cut loss harus di bawah harga entry.');
+  if (!r.target) return tr('Isi targetnya dulu.');
+  if (r.target <= r.entry) return tr('Target harus di atas harga entry.');
+  if (!r.batas) return tr('Isi batas ruginya dulu.');
+  if (us && !(r.kurs || kurs)) return tr('Kurs dolar belum tersedia. Perbarui harga dulu.');
   const x = hitungRencana(r, atur, kurs);
-  if (!us && x.lot < 1) return 'Batas rugi itu belum cukup untuk 1 lot. Dengan jarak cut loss ini, 1 lot berisiko ' + rp(Math.ceil(x.satuLot)) + '.';
-  return x.n ? '' : 'Batas rugi itu terlalu kecil untuk jarak cut loss ini.';
+  if (!us && x.lot < 1) return tr('Batas rugi itu belum cukup untuk 1 lot. Dengan jarak cut loss ini, 1 lot berisiko {rp}.', { rp: rp(Math.ceil(x.satuLot)) });
+  return x.n ? '' : tr('Batas rugi itu terlalu kecil untuk jarak cut loss ini.');
 }
 /** Dividen yang cum date-nya sudah lewat sejak rencana dibuat. Harga biasanya sudah turun sebesar itu. */
 export function dividenLewat(r, saham) { const d = saham && saham.div; return d && d.lalu && r.t && d.lalu.cum >= r.t.slice(0, 10) ? d.lalu : null; }
 /** saham: harga terakhirnya, radarAs: keadaan sesi AS. */
 export function statusRencana(r, saham, radarAs, hariIni) {
   const p = saham && saham.harga, us = as(r.kode), a = radarAs || {};
-  if (!p) return { teks: 'Harga belum tersedia' };
+  if (!p) return { teks: tr('Harga belum tersedia') };
   // Titik terendah dan tertinggi sesi hanya berlaku untuk rencana yang dibuat sebelum sesi itu mulai.
-  const lama = !r.t || (us ? !!a.mulai && r.t < a.mulai : r.t.slice(0, 10) < hariIni), saat = us && !a.buka ? 'Sesi terakhir' : 'Hari ini', lewat = dividenLewat(r, saham);
-  if (p <= r.cut) return { teks: lewat && p + lewat.n > r.cut ? 'Di bawah cut loss, tapi masih di atasnya kalau dividen ' + perLembar(r.kode, lewat.n) + ' dihitung' : 'Harga di cut loss atau di bawahnya', arah: -1, kena: true };
-  if (p >= r.target) return { teks: 'Harga sudah mencapai target', arah: 1, kena: true };
-  if (lama && saham.loHari && saham.loHari <= r.cut) return { teks: saat + ' sempat menyentuh cut loss', arah: -1, kena: true };
-  if (lama && saham.hiHari && saham.hiHari >= r.target) return { teks: saat + ' sempat menyentuh target', arah: 1, kena: true };
+  const lama = !r.t || (us ? !!a.mulai && r.t < a.mulai : r.t.slice(0, 10) < hariIni), saat = us && !a.buka ? tr('Sesi terakhir') : tr('Hari ini#kena'), lewat = dividenLewat(r, saham);
+  if (p <= r.cut) return { teks: lewat && p + lewat.n > r.cut ? tr('Di bawah cut loss, tapi masih di atasnya kalau dividen {perLembar} dihitung', { perLembar: perLembar(r.kode, lewat.n) }) : tr('Harga di cut loss atau di bawahnya'), arah: -1, kena: true };
+  if (p >= r.target) return { teks: tr('Harga sudah mencapai target'), arah: 1, kena: true };
+  if (lama && saham.loHari && saham.loHari <= r.cut) return { teks: tr('{saat} sempat menyentuh cut loss', { saat }), arah: -1, kena: true };
+  if (lama && saham.hiHari && saham.hiHari >= r.target) return { teks: tr('{saat} sempat menyentuh target', { saat }), arah: 1, kena: true };
   const d = p / r.entry - 1;
-  return { teks: d ? pct(Math.abs(d)) + (d > 0 ? ' di atas' : ' di bawah') + ' entry' : 'Tepat di harga entry', arah: 0 };
+  return { teks: !d ? tr('Tepat di harga entry') : d > 0 ? tr('{pct} di atas entry', { pct: pct(d) }) : tr('{pct} di bawah entry', { pct: pct(-d) }), arah: 0 };
 }
 /** Volume dibanding rata-rata pada porsi jam bursa yang sama. */
 export const laju = (x, porsi) => x.vol && x.rata ? x.vol / x.rata / (porsi || 1) : null;
 export function kalimatTren(p) {
   if (!p.harga || !p.ma50 || !p.ma200) return null;
   const a = p.harga > p.ma50, b = p.harga > p.ma200;
-  return a && b ? 'Harga di atas rata-rata 50 dan 200 hari: tren jangka pendek dan panjangnya sedang naik.' : !a && !b ? 'Harga di bawah rata-rata 50 dan 200 hari: tren jangka pendek dan panjangnya sedang turun.'
-    : a ? 'Harga di atas rata-rata 50 hari tetapi di bawah rata-rata 200 hari: mulai membaik dalam jangka pendek, tren panjangnya masih turun.' : 'Harga di bawah rata-rata 50 hari tetapi di atas rata-rata 200 hari: sedang melemah dalam jangka pendek, tren panjangnya masih naik.';
+  return a && b ? tr('Harga di atas rata-rata 50 dan 200 hari: tren jangka pendek dan panjangnya sedang naik.') : !a && !b ? tr('Harga di bawah rata-rata 50 dan 200 hari: tren jangka pendek dan panjangnya sedang turun.')
+    : a ? tr('Harga di atas rata-rata 50 hari tetapi di bawah rata-rata 200 hari: mulai membaik dalam jangka pendek, tren panjangnya masih turun.') : tr('Harga di bawah rata-rata 50 hari tetapi di atas rata-rata 200 hari: sedang melemah dalam jangka pendek, tren panjangnya masih naik.');
 }
 
 /* ---------- Porsi dan simulasi ---------- */
@@ -209,8 +210,8 @@ export function simulasi(H, bobot, hariIni) {
   const berjalan = +hariIni.slice(0, 4), r = H.map(x => ({ t: x.tahun, n: ASET.reduce((q, a) => q + bobot[a] / 100 * x[a], 0) })), tumbuh = r.reduce((p, x) => p * (1 + x.n), 1);
   // Lama dalam tahun. Tahun berjalan dihitung sebagian, dan hanya kalau angkanya sudah ada.
   const lama = H.length - (H[H.length - 1].tahun === berjalan ? 1 - (Date.parse(hariIni + 'T00:00Z') - Date.UTC(berjalan, 0, 1)) / 31536e6 : 0);
-  return { r, tumbuh, perTahun: Math.pow(tumbuh, 1 / lama) - 1, baik: r.reduce((a, b) => b.n > a.n ? b : a), buruk: r.reduce((a, b) => b.n < a.n ? b : a), nama: x => x.t + (x.t === berjalan ? ' (berjalan)' : ''), awal: H[0].tahun - 1 };
+  return { r, tumbuh, perTahun: Math.pow(tumbuh, 1 / lama) - 1, baik: r.reduce((a, b) => b.n > a.n ? b : a), buruk: r.reduce((a, b) => b.n < a.n ? b : a), nama: x => x.t + (x.t === berjalan ? ' ' + tr('(berjalan)') : ''), awal: H[0].tahun - 1 };
 }
-export const satuan = p => p.aset === 'Saham' ? des(p.jumlah / 100, 2) + ' lot' : p.aset === 'Saham AS' ? des(p.jumlah, 8) + ' lembar' : p.aset === 'Emas' ? des(p.jumlah, 4) + ' gram' : 'Nominal ' + rp(p.jumlah);
-export const jumlahBeli = (r, x) => as(r.kode) ? des(x.n, 4) + ' lembar' : fmt(x.lot) + ' lot';
+export const satuan = p => p.aset === 'Saham' ? tr('{des} lot', { des: des(p.jumlah / 100, 2) }) : p.aset === 'Saham AS' ? tr('{des} lembar', { des: des(p.jumlah, 8) }) : p.aset === 'Emas' ? tr('{des} gram', { des: des(p.jumlah, 4) }) : tr('Nominal {rp}', { rp: rp(p.jumlah) });
+export const jumlahBeli = (r, x) => as(r.kode) ? tr('{des} lembar', { des: des(x.n, 4) }) : tr('{fmt} lot', { fmt: fmt(x.lot) });
 export { nmBulan, nmTgl };

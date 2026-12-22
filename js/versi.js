@@ -1,1 +1,1 @@
-export const VERSI = '1.0';
+export const VERSI = '1.1';
