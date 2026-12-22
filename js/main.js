@@ -37,6 +37,7 @@ async function pasangPekerja() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol) || window.TANPA_PEKERJA) return;
   const r = await navigator.serviceWorker.register('sw.js').catch(() => null);
   if (!r) return;
+  navigator.serviceWorker.ready.then(() => ubah({ luring: true }));
   const tawarkan = w => { if (w && navigator.serviceWorker.controller) toast(tr('Versi baru sudah siap.'), { label: tr('Muat ulang'), fn: () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('pakai'); } }); };
   if (r.waiting) tawarkan(r.waiting);
   r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') tawarkan(w); }); });

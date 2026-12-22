@@ -22,7 +22,7 @@ export function Lainnya() {
   return html`<main class="hal"><${Atas} judul=${tr('Lainnya')} /><div class="isi tengah-hal"><section class="kotak">
       ${baris('/rekening', 'dompet', tr('Rekening#daftar'), rek ? tr('{rek} rekening, {rp}', { rek, rp: rp(D.kas()) }) : tr('Bank, e-wallet, dan uang tunai'), 'mangga')}${baris('/kategori', 'struk', tr('Kategori dan anggaran'), ag ? tr('{ag} kategori punya anggaran', { ag }) : tr('Nama, lambang, dan batas per bulan'), 'cenil')}${baris('/sinkron', 'sinkron', tr('Sinkron dan harga pasar'), teksSinkron(), 'telang')}${baris('/cadangan', 'unduh', tr('Cadangan dan impor'), tr('Unduh, pulihkan, atau pindahkan dari Google Sheets'), 'pandan')}${baris('/biaya', 'kalkulator', tr('Biaya dan pajak investasi'), tr('Dipakai di rencana, dividen, dan kupon'), 'ubi')}</section>
     <section class="kotak"><h2>${tr('Bahasa dan tampilan')}</h2><div class="formulir" style="gap:10px;margin:12px 0 4px"><${Pilih} label=${tr('Bahasa')} daftar=${[['en', 'English'], ['id', 'Indonesia']]} nilai=${bahasa()} ubah=${gantiBahasa} /><${Pilih} label=${tr('Tema')} daftar=${[['terang', tr('Terang')], ['gelap', tr('Gelap')], ['', tr('Otomatis')]]} nilai=${st.tema || ''} ubah=${pasangTema} /></div></section>
-    <${Pasang} /><p class="kecil redup" style="text-align:center">${tr('Dompet Harian {VERSI}. Catatanmu disimpan di perangkat ini.', { VERSI })}</p></div></main>`;
+    <${Pasang} /><p class="kecil redup" style="text-align:center">${tr('Dompet Harian {VERSI}. Catatanmu disimpan di perangkat ini.', { VERSI })}${st.luring ? ' ' + tr('Aplikasinya siap dipakai tanpa internet.') : ''}</p></div></main>`;
 }
 /** Bahasa tampilan perangkat ini. Catatan yang sudah ada tidak diterjemahkan. */
 export function gantiBahasa(b) {

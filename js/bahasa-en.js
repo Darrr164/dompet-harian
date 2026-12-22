@@ -861,6 +861,7 @@ export const EN = {
   'HAPUS': 'DELETE',
   'Jumlah#posisi': 'You hold',
   'Rekening#daftar': 'Accounts',
+  'Aplikasinya siap dipakai tanpa internet.': 'The app is ready to use offline.',
   'Pilih kategori#opsi': 'Choose one',
   /* Pesan dari Google Script */
   'Kata sandinya tidak cocok.': "That password doesn't match.",
