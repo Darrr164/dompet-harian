@@ -1,0 +1,3 @@
+Preact 10.29.8, Copyright (c) 2015-present Jason Miller, lisensi MIT: https://github.com/preactjs/preact/blob/main/LICENSE
+htm 3.1.1, Copyright 2018 Google Inc., lisensi Apache-2.0: https://github.com/developit/htm/blob/master/LICENSE
+uqr 0.1.3, Copyright (c) Project Nayuki, Copyright (c) 2023 Anthony Fu, lisensi MIT: https://github.com/unjs/uqr/blob/main/LICENSE
